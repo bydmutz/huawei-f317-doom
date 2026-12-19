@@ -15,14 +15,15 @@ Adaptación de FPDoom para el teléfono fijo inalámbrico Huawei F317 de Entel. 
 | ram | Primera prueba sobre el firmware de fábrica | Juego y sonido sin servidor en el PC. Se pierde al apagar. |
 | v2 | Arranque desde NOR | Probado con batería y sin USB. Sin guardado. |
 | v3-ram | Prueba de v3 sobre los datos ya instalados | Guardar y cargar funcionaron en el F317. Al guardar se escribe en NOR. |
-| v3 | Arranque desde NOR con una partida | Versión 3.1 instalada en el F317. Arranque autónomo con batería comprobado. |
+| v3 | Arranque desde NOR con una partida | Versión 3.2 instalada en el F317. Arranque autónomo con batería comprobado. |
 
-### Encendido y apagado en la 3.1
+### Encendido, luces y apagado en la 3.2
 
-El destino de compilación `v3` corresponde a la **3.1**. Se comprobó el guardado y la carga en el teléfono, y la integridad de la partida después de reiniciar y actualizar.
+Los destinos de compilación `v3` y `v3-ram` corresponden a la **3.2**. La actualización conserva el formato y las dos zonas de la partida de la 3.1.
 
-- **Solo con batería.** Mantén pulsado encendido unos dos segundos, suelta y confirma el apagado con los tres puntos izquierdos. En dos pruebas la pantalla volvió a ponerse verde al cabo de unos diez segundos. DOOM esperó hasta pulsar encendido de nuevo. Ya no hizo falta retirar la batería. Esta espera con pantalla verde se parece a la suspensión de una pulsación breve. Las dos acciones usan rutas distintas en el código. No se ha medido el consumo ni confirmado el apagado eléctrico total.
-- **Con USB.** La 3.1 ofrece SUSPENDER CON USB para evitar el reinicio que provocaba el apagado con alimentación externa. Pulsa encendido para volver al juego.
+- **Pulsación breve.** Suspende el juego y apaga la pantalla y las luces azules del teclado numérico. Pulsa otra vez para volver. El brillo es común para los números. No se ha identificado un control por tecla.
+- **Solo con batería.** Guarda primero. Mantén pulsado encendido unos dos segundos, suelta y confirma APAGAR con los tres puntos izquierdos. En la prueba en RAM, la pantalla permaneció oscura durante 30 segundos y el teléfono volvió a arrancar al pulsar encendido. En la 3.1 la luz verde volvía al cabo de unos diez segundos. No se midió la corriente en reposo.
+- **Con USB.** El menú ofrece SUSPENDER CON USB para evitar que el teléfono se reinicie al apagarlo con alimentación externa.
 - **Carga.** La detección de USB no indica el nivel de batería. La gestión de carga sigue sin validar. No dependas del juego para cargar la batería.
 
 ## Compilar y probar sin instalar

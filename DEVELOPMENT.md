@@ -34,3 +34,4 @@ node tests/run.cjs
 
 La prueba ejecuta el módulo ARM y simula el controlador NOR. Verifica tres escrituras, interrupciones, datos dañados y el límite de tamaño. No simula la batería, los tiempos reales de escritura ni una partida completa del motor.
 Tras compilar v3, ejecuta también `node tests/screens.cjs`. Se prueban 23 cuadros en ARM, incluidos los nueve destinos de nivel y dos estados simulados de alimentación USB.
+El mismo comando verifica la secuencia de apagado del SR1130C con cuatro estados iniciales simulados. Compara 16 escrituras y 12 esperas por caso. No mide el consumo ni simula el circuito de alimentación.

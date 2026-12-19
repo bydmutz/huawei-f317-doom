@@ -1110,9 +1110,61 @@ void sys_init(void) {
 }
 
 
+/* F317 SR1130C stock routine 0x94a0: one 4-bit keypad level,
+ * with separate set/clear strobes. Preserve all unrelated bits. */
+static void f317_keylight(int active){
+    const unsigned reg = 0x82001224;
+    if (!IS_SC6530 || sys_data.lcd_id != 0x7565 ||
+        adi_read(0x82001000) != 0x1130 || adi_read(0x82001004) != 0xc000)
+        return;
+    unsigned level = adi_read(reg) & 15;
+    if (active) {
+        adi_write(reg, adi_read(reg) & ~15u);
+        adi_write(reg, adi_read(reg) & ~0x30u);
+        adi_write(reg, adi_read(reg) | 0x20u);
+        level = 0;
+    }
+    unsigned target = active ? 3 : 0;
+    while (level != target) {
+        if (level < target) ++level; else --level;
+        adi_write(reg, (adi_read(reg) & ~15u) | level);
+        sys_wait_ms(1);
+    }
+    if (!active) {
+        adi_write(reg, adi_read(reg) & ~0x30u);
+        adi_write(reg, adi_read(reg) | 0x10u);
+    }
+}
+
 void pocket_display(int active){
+    f317_keylight(active);
     if(active){f317_send(0,0xaf);sys_brightness(sys_data.brightness);}
     else {sys_brightness(0);f317_send(0,0xae);}
+}
+
+/* F317 SR1130C only. Stock 0x9f4c calls 0x4abb8 and 0x4ad84.
+ * Each step reads back the current value, including paired strobes. */
+static __attribute__((noinline,noreturn)) void f317_cut_power(void){
+    static const struct { uint16_t offset, clear, set; } steps[] = {
+        {0x180,0x10,0}, {0x1a0,0,0x10},
+        {0x180,0x8000,0}, {0x1a0,0,0x8000},
+        {0x2a0,0x10,0}, {0x2a0,0,0x20},
+        {0x2a4,0x40,0}, {0x2a4,0,0x80},
+        {0x2a0,4,0}, {0x2a0,0,8},
+        {0x014,0x4000,0}, {0x014,0,0x8000}
+    };
+    for(unsigned i=0;i<sizeof steps/sizeof steps[0];++i){
+        unsigned addr=0x82001000u+steps[i].offset;
+        adi_write(addr,(adi_read(addr)&~steps[i].clear)|steps[i].set);
+        sys_wait_ms(3);
+    }
+    /* No wait for completion after the final write. */
+    static const uint16_t last[][2]={{0x1a4,0},{0x1a0,16},{0x184,31},{0x180,0x7fef}};
+    for(unsigned i=0;i<4;++i){
+        while(MEM4(0x82000020)&(1u<<9)){}
+        MEM4(0x82001000u+last[i][0])=last[i][1];
+    }
+    for(;;){}
 }
 
 void pocket_off(void){
@@ -1121,6 +1173,9 @@ void pocket_off(void){
     pocket_display(0);
     while(keypad_read_pb())sys_wait_ms(30);
     set_cpsr_c(0xdf);
+    if(IS_SC6530 && sys_data.lcd_id==0x7565 &&
+       adi_read(0x82001000)==0x1130 && adi_read(0x82001004)==0xc000)
+        f317_cut_power();
     /* F317 stock firmware 0x99a8..0x99b2, constants 0x9ce0/4. */
     MEM4(0x82001184)=0x1f;
     MEM4(0x82001180)=0x3fff;
@@ -1131,6 +1186,7 @@ void sys_start(void) {
 	if (sys_data.lcd_id == 0x7565 && IS_SC6530) {
 		sys_wait_ms(150);
 		f317_init();
+		f317_keylight(1);
 		sys_wait_ms(2500);
 	}
 	if (sys_data.keymap_addr)
@@ -1139,6 +1195,7 @@ void sys_start(void) {
 
 void sys_exit(void) {
 	if (sys_data.init_done) {
+		f317_keylight(0);
 		sys_brightness(0);
 		LCDC_BASE->ctrl &= ~1;
 		AHB_PWR_OFF(0x1000 | 0x40); // LCDC, LCM

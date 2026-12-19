@@ -9,14 +9,16 @@ const upgrade=stage==='upgrade';
 assert.equal(base.readUInt32LE(32),upgrade?0x310000:0x7eab4,'Unexpected entry');
 assert.equal(hash(base.subarray(0x866cc,0x8671c)),'ec717d1c8779a5799cc9334aa9b83655b52013da35aa7cd50b4d11c29faaee36','Unknown keypad');
 if(upgrade){
- assert(mode==='v3'&&readback,'Upgrade requires a v2 backup and v3 readback');
- assert.equal(hash(base.subarray(0x310000,0x360000)),'24947c236530e4f159820ce05b16d928620f7dc001368726b9ea8d2d7e9a572c','Unknown v2 program');
+ assert(mode==='v3'&&readback,'Upgrade requires a v2 or 3.1 backup and v3 readback');
+ const previous=hash(base.subarray(0x310000,0x360000));
+ assert(['24947c236530e4f159820ce05b16d928620f7dc001368726b9ea8d2d7e9a572c',
+         '9a87f9f2e0c5d7a3e6c74cc45554189683fcb8d649f74ed5ad03cedcba702afe'].includes(previous),'Unknown previous program');
 }else assert(base.subarray(0x310000,0x3c0000).every(v=>v===255),'Program or save space occupied');
 const data=file('assets.bin'),program=file('program.bin');
 assert.equal(data.length,0x1d0000);
 assert.equal(program.length,0x50000);
 assert.equal(hash(data),'c8274d11ea28af599dc409e6cc99ec7a287ebcf119d7275d8b3122a73f73200d');
-assert.equal(hash(program),mode==='v2'?'24947c236530e4f159820ce05b16d928620f7dc001368726b9ea8d2d7e9a572c':'9a87f9f2e0c5d7a3e6c74cc45554189683fcb8d649f74ed5ad03cedcba702afe');
+assert.equal(hash(program),mode==='v2'?'24947c236530e4f159820ce05b16d928620f7dc001368726b9ea8d2d7e9a572c':'7ffaa1da1930f9f1857f4a725e2fe342121564e3ced21013282d118f21d9d759');
 console.log('Known build and layout. Verify hardware separately.');
 if(readback){
  if(upgrade)assert(base.subarray(0x120000,0x2f0000).equals(data),'Different game data');
