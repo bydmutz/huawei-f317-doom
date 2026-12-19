@@ -33,11 +33,11 @@ Los destinos de compilación `v3` y `v3-ram` corresponden a la **3.3**. La actua
 
 Necesitas Git, Node.js y GCC para ARM bare metal con binutils. Se usaron Node 24.19.0 y xPack GNU Arm Embedded GCC 15.2.1-1.1 en Windows. Pon arm-none-eabi-gcc y arm-none-eabi-objcopy en PATH o define ARM_PREFIX con la ruta absoluta y el prefijo arm-none-eabi-. No hay dependencias npm.
 
-Aporta tu propio archivo DOOM1.WAD shareware 1.9 de 4 196 020 bytes. El empaquetador verifica su SHA-256 y trabaja sobre una copia en memoria. Los datos del juego y el firmware de Huawei no se distribuyen aquí.
+El repositorio incluye [DOOM1.WAD shareware 1.9](assets/doom1.wad), el primer episodio de DOOM, con su [licencia propia](NOTICE.md). El empaquetador verifica su SHA-256 antes de usarlo. Puedes compilar desde una copia limpia sin descargar datos del juego por separado. El firmware original y las partidas son privados y quedan fuera de Git.
 
 ~~~sh
 node build.cjs ram
-node pack.cjs ram /ruta/a/doom1.wad
+node pack.cjs ram
 ~~~
 
 El resultado es `build/ram/demo.bin`. Consigue las herramientas del proyecto [spreadtrum_flash](https://github.com/ilyakurdyukov/spreadtrum_flash/releases), incluido nor_fdl1.bin para SC6530/SC6531. En Windows se usó WinUSB para el dispositivo 1782:4D00. Comprueba que es el teléfono correcto antes de cambiar controladores. Desconecta otros dispositivos Spreadtrum.

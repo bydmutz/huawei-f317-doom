@@ -19,7 +19,7 @@ Compara ambos archivos completos. Comprueba el tamaño real de la NOR por separa
 
 ~~~sh
 node build.cjs v3
-node pack.cjs v3 /ruta/a/doom1.wad
+node pack.cjs v3
 node verify.cjs v3 private/original.bin
 ~~~
 

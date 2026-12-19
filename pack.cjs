@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),z=require('zlib');
-const mode=process.argv[2], file=process.argv[3];
-if(!['ram','v2','v3'].includes(mode)||!file)throw Error('node pack.cjs ram|v2|v3 /path/to/doom1.wad');
+const mode=process.argv[2], file=process.argv[3]||path.join(__dirname,'assets','doom1.wad');
+if(!['ram','v2','v3'].includes(mode))throw Error('node pack.cjs ram|v2|v3 [path/to/doom1.wad]');
 const w=fs.readFileSync(file),out=path.join(__dirname,'build',mode);
 if(crypto.createHash('sha256').update(w).digest('hex')!=='1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771')throw Error('Expected original shareware DOOM1.WAD 1.9');
 const core=fs.readFileSync(path.join(out,'core.bin'));

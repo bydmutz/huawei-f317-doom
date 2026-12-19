@@ -41,3 +41,9 @@ El mismo comando verifica la secuencia de apagado del SR1130C con cuatro estados
 La prueba de pantallas también ejecuta `tests/battery.py` sobre el binario ARM. Simula el canal 5 del ADC y la detección de USB. Comprueba que solo se enciendan las columnas 127, 130, 131, 129 y 128 de la página 8, en ese orden. La primera dibuja el contorno. Las otras cuatro activan las barras.
 
 El medidor consulta el sensor aproximadamente una vez por segundo durante el refresco. Usa una escala provisional de 4,39 mV por cuenta y umbrales de 3300, 3500, 3650 y 3840 mV. Tras la primera muestra aplica un filtro con peso de 1/4 para la lectura nueva y un margen de 35 mV para reducir el parpadeo. En la unidad de prueba, las lecturas 861 y 858 dieron tres barras. Falta calibrar la escala con un instrumento externo y caracterizar la descarga completa de la batería Ni-MH. La prueba simulada no valida el circuito analógico ni la carga.
+
+### Empaquetado del episodio shareware
+
+El archivo de entrada predeterminado es `assets/doom1.wad` (4 196 020 bytes). El SHA-256 esperado es `1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771`. Se puede pasar una ruta alternativa como segundo argumento a `pack.cjs`. Se aplica la misma comprobación de integridad.
+
+Las versiones permanentes v2 y v3 comprimen todos los datos en bloques independientes de 16 KiB. La demo ram conserva 14 efectos y pone a cero las demás entradas de audio en una copia en memoria para ajustarse al espacio disponible. El archivo de entrada permanece intacto. La variante v3-ram usa los datos ya instalados en el teléfono.
