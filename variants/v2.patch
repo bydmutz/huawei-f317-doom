@@ -1,0 +1,624 @@
+diff --git a/doom_src/f317_audio.h b/doom_src/f317_audio.h
+index 8352946..f6f97bd 100644
+--- a/doom_src/f317_audio.h
++++ b/doom_src/f317_audio.h
+@@ -74,7 +74,6 @@ void f317_audio_status(void){
+     if(f){fprintf(f,"active=%d blocks=%u fx_count=%u error=%u muted=%d volume=%d\n",
+                   running,blocks,fx_count,fault,muted,volume);fclose(f);}
+ }
+-void pocket_mute(int on){static int previous;if(on){previous=muted;muted=1;}else muted=previous;}
+ void f317_toggle_sound(void){muted=!muted;f317_audio_status();}
+ static void load_fx(void){
+     static const unsigned ids[]={sfx_pistol,sfx_shotgn,sfx_itemup,sfx_swtchn,sfx_doropn,
+diff --git a/doom_src/g_game.c b/doom_src/g_game.c
+index 874cb90..650763f 100644
+--- a/doom_src/g_game.c
++++ b/doom_src/g_game.c
+@@ -1207,15 +1207,12 @@ void G_DoLoadGame (void)
+ 	 
+     gameaction = ga_nothing; 
+ 	 
+-    extern unsigned slot_read(void *);
+-    length=slot_read(NULL); if(!length)return;
+-    savebuffer=Z_Malloc(length,PU_STATIC,NULL);
+-    if(slot_read(savebuffer)!=length){Z_Free(savebuffer);return;} 
++    length = M_ReadFile (savename, &savebuffer); 
+     save_p = savebuffer + SAVESTRINGSIZE;
+     
+     // skip the description field 
+-    if (save_p[11] || memcmp(save_p, "version ", 8)){Z_Free(savebuffer);return;}
+-    if (atoi((char*)&save_p[8]) != gameversion){Z_Free(savebuffer);return;}
++    if (save_p[11] || memcmp(save_p, "version ", 8)) return;
++    if (atoi((char*)&save_p[8]) != gameversion) return;
+     save_p += VERSIONSIZE; 
+ 			 
+     gameskill = *save_p++; 
+@@ -1286,10 +1283,6 @@ void G_DoSaveGame (void)
+ 	sprintf (name,SAVEGAMENAME"%d.dsg",savegameslot); 
+     description = savedescription; 
+ 	 
+-    extern int slot_write(const byte*,unsigned);
+-    extern void pocket_report(int);
+-    extern int save_overflow;
+-    save_overflow=0;
+     save_p = savebuffer = screens[1]+0x4000; 
+ 	 
+     memcpy (save_p, description, SAVESTRINGSIZE); 
+@@ -1316,12 +1309,13 @@ void G_DoSaveGame (void)
+     *save_p++ = 0x1d;		// consistancy marker 
+ 	 
+     length = save_p - savebuffer; 
+-    int ok=!save_overflow && length<=SAVEGAMESIZE && slot_write(savebuffer,length);
+-    pocket_report(ok); 
++    if (length > SAVEGAMESIZE) 
++	I_Error ("Savegame buffer overrun"); 
++    M_WriteFile (name, savebuffer, length); 
+     gameaction = ga_nothing; 
+     savedescription[0] = 0;		 
+ 	 
+-    players[consoleplayer].message = ok?GGSAVED:"SAVE ERROR"; 
++    players[consoleplayer].message = GGSAVED; 
+ 
+     // draw the pattern into the back screen
+     R_FillBackScreen ();	
+diff --git a/doom_src/i_sound.c b/doom_src/i_sound.c
+index a01b52f..48a4b74 100644
+--- a/doom_src/i_sound.c
++++ b/doom_src/i_sound.c
+@@ -1023,5 +1023,3 @@ void I_SoundDelTimer()
+     fprintf( stderr, "I_SoundDelTimer: failed to remove interrupt. Doh!\n");
+ }
+ #endif
+-
+-/* portable audio */
+diff --git a/doom_src/i_system.c b/doom_src/i_system.c
+index 3881410..8919292 100644
+--- a/doom_src/i_system.c
++++ b/doom_src/i_system.c
+@@ -116,7 +116,7 @@ int  I_GetTime (void)
+ {
+ #ifdef EMBEDDED
+     static unsigned last1 = 0, last2 = 0;
+-    extern unsigned pocket_delay; unsigned t1 = sys_timer_ms()-pocket_delay;
++    unsigned t1 = sys_timer_ms();
+     unsigned t2, t3, t4 = last2;
+ 
+     t2 = t1 - last1;
+diff --git a/doom_src/i_video.c b/doom_src/i_video.c
+index ec744a9..a13f5e9 100644
+--- a/doom_src/i_video.c
++++ b/doom_src/i_video.c
+@@ -144,40 +144,7 @@ extern char gamekeydown[256];
+ 
+ void I_ShutdownGraphics() { }
+ void I_StartFrame() { }
+-
+-unsigned pocket_delay;
+-extern int keypad_read_pb(void);
+-extern void pocket_display(int);
+-extern void pocket_mute(int);
+-extern void pocket_shutdown_prompt(void);
+-static int sleep_requested;
+-void pocket_suspend(void){sleep_requested=1;}
+-static void check_power(void){
+- static unsigned since;
+- static int pressed,armed;
+- unsigned now=sys_timer_ms();
+- if(sleep_requested){sleep_requested=0;goto standby;}
+- if(keypad_read_pb()){
+-    if(!armed)return;
+-    if(!pressed){since=now;pressed=1;}
+-    if(now-since>=1800){pressed=armed=0;pocket_shutdown_prompt();}
+-    return;
+- }
+- armed=1;
+- if(!pressed)return;
+- pressed=0;
+- if(now-since<80)return;
+-standby:
+- pocket_mute(1);pocket_display(0);
+- while(keypad_read_pb())sys_wait_ms(30);
+- sys_wait_ms(150);
+- do {while(!keypad_read_pb())sys_wait_ms(30);sys_wait_ms(80);}while(!keypad_read_pb());
+- pocket_display(1);pocket_mute(0);
+- pocket_delay+=sys_timer_ms()-now;
+- armed=0;
+-}
+ void I_StartTic() {
+- check_power();
+     static int keyup = 0;
+     int type, key;
+     event_t event;
+diff --git a/doom_src/m_menu.c b/doom_src/m_menu.c
+index 5db6547..c6d4322 100644
+--- a/doom_src/m_menu.c
++++ b/doom_src/m_menu.c
+@@ -428,7 +428,7 @@ menuitem_t SoundMenu[]=
+ {
+     {2,"M_SFXVOL",M_SfxVol,'s'},
+     {-1,"",0},
+-    {-1,"M_MUSVOL",M_MusicVol,'m'},
++    {2,"M_MUSVOL",M_MusicVol,'m'},
+     {-1,"",0}
+ };
+ 
+@@ -580,14 +580,6 @@ void M_LoadSelect(int choice)
+ //
+ // Selected from DOOM menu
+ //
+-
+-extern unsigned slot_read(void *);
+-static char emptySlot[]="SIN PARTIDA";
+-static char writeOk[]="PARTIDA GUARDADA";
+-static char writeBad[]="ERROR AL GUARDAR";
+-void pocket_report(int ok){M_StartMessage(ok?writeOk:writeBad,NULL,false);}
+-void M_QuickLoadResponse(int);
+-void M_QuickSaveResponse(int);
+ void M_LoadGame (int choice)
+ {
+     if (netgame)
+@@ -596,8 +588,8 @@ void M_LoadGame (int choice)
+ 	return;
+     }
+ 	
+-    if(!slot_read(NULL)){M_StartMessage(emptySlot,NULL,false);return;}
+-    quickSaveSlot=0; M_StartMessage("CARGAR",M_QuickLoadResponse,true);
++    M_SetupNextMenu(&LoadDef);
++    M_ReadSaveStrings();
+ }
+ 
+ 
+@@ -664,16 +656,17 @@ void M_SaveSelect(int choice)
+ //
+ void M_SaveGame (int choice)
+ {
+-    if (!usergame || players[consoleplayer].playerstate==PST_DEAD)
++    if (!usergame)
+     {
+ 	M_StartMessage(SAVEDEAD,NULL,false);
+ 	return;
+     }
+ 	
+-    if (gamestate != GS_LEVEL){M_StartMessage(SAVEDEAD,NULL,false);return;}
++    if (gamestate != GS_LEVEL)
++	return;
+ 	
+-    quickSaveSlot=0; strcpy(savegamestrings[0],"F317");
+-    M_StartMessage("GUARDAR",M_QuickSaveResponse,true);
++    M_SetupNextMenu(&SaveDef);
++    M_ReadSaveStrings();
+ }
+ 
+ 
+@@ -692,7 +685,28 @@ void M_QuickSaveResponse(int ch)
+     }
+ }
+ 
+-void M_QuickSave(void){M_SaveGame(0);}
++void M_QuickSave(void)
++{
++    if (!usergame)
++    {
++	S_StartSound(NULL,sfx_oof);
++	return;
++    }
++
++    if (gamestate != GS_LEVEL)
++	return;
++	
++    if (quickSaveSlot < 0)
++    {
++	M_StartControlPanel();
++	M_ReadSaveStrings();
++	M_SetupNextMenu(&SaveDef);
++	quickSaveSlot = -2;	// means to pick a slot now
++	return;
++    }
++    sprintf(tempstring,QSPROMPT,savegamestrings[quickSaveSlot]);
++    M_StartMessage(tempstring,M_QuickSaveResponse,true);
++}
+ 
+ 
+ 
+@@ -709,7 +723,22 @@ void M_QuickLoadResponse(int ch)
+ }
+ 
+ 
+-void M_QuickLoad(void){M_LoadGame(0);}
++void M_QuickLoad(void)
++{
++    if (netgame)
++    {
++	M_StartMessage(QLOADNET,NULL,false);
++	return;
++    }
++	
++    if (quickSaveSlot < 0)
++    {
++	M_StartMessage(QSAVESPOT,NULL,false);
++	return;
++    }
++    sprintf(tempstring,QLPROMPT,savegamestrings[quickSaveSlot]);
++    M_StartMessage(tempstring,M_QuickLoadResponse,true);
++}
+ 
+ 
+ 
+@@ -1046,18 +1075,21 @@ int     quitsounds2[8] =
+ 
+ 
+ 
+-extern void pocket_off(void);
+-extern void pocket_suspend(void);
+-extern int eic_read(void);
+-static int external_power(void){return (eic_read()&4)!=0;}
+-static int suspend_prompt;
+-void M_QuitResponse(int ch){
+-    if(ch!='y')return;
+-    if(suspend_prompt || external_power())pocket_suspend();
+-    else pocket_off();
+-}
+-void pocket_shutdown_prompt(void){
+- if(!messageToPrint&&!saveStringEnter){suspend_prompt=external_power();M_StartMessage("APAGAR",M_QuitResponse,true);}
++void M_QuitResponse(int ch)
++{
++    if (ch != 'y')
++	return;
++    if (!netgame)
++    {
++	if (gamemode == commercial)
++	    S_StartSound(NULL,quitsounds2[(gametic>>2)&7]);
++	else
++	    S_StartSound(NULL,quitsounds[(gametic>>2)&7]);
++#ifndef EMBEDDED
++	I_WaitVBL(105);
++#endif
++    }
++    I_Quit ();
+ }
+ 
+ 
+@@ -1074,7 +1106,7 @@ void M_QuitDOOM(int choice)
+     snprintf(endstring,sizeof(endstring),
+         "%s\n\n"DOSY, endmsg[ (gametic%(NUM_QUITMESSAGES-2))+1 ]);
+   
+-  suspend_prompt=external_power();M_StartMessage(endstring,M_QuitResponse,true);
++  M_StartMessage(endstring,M_QuitResponse,true);
+ }
+ 
+ 
+@@ -1713,48 +1745,25 @@ void M_StartControlPanel (void)
+ // but before it has been blitted.
+ //
+ /* Native one-bit menu for the 128 x 64 display. */
+-
+-#include <string.h>
+-#include "f317_font.h"
+-#include "f317_lcd.h"
+-extern int f317_results(int *);
+-extern int finalestage,finalecount;
+-extern char *finaletext,*pagename;
+-static int lcd_scene(unsigned char *d){
+-    if(gamestate==GS_INTERMISSION){
+-        int a[7];int state=f317_results(a);
+-        if(state==1)lcd_stats(d,a[0],a[1],a[2],a[3],a[4],a[5]);
+-        else if(state==2)lcd_next(d,a[6]);
+-        else return 0;
+-    }else if(gamestate==GS_FINALE){
+-        lcd_story(d,finalestage?NULL:finaletext,finalecount/3);
+-    }else if(gamestate==GS_DEMOSCREEN){
+-        lcd_head(d,"DOOM    F317");
+-        if(pagename&&!strcmp(pagename,"CREDIT")){
+-            lcd_center(d,16,"ID SOFTWARE",0);
+-            lcd_center(d,28,"FPDOOM",0);
+-            lcd_center(d,40,"HUAWEI F317",0);
+-        }else{
+-            lcd_center(d,16,"EPISODIO UNO",0);
+-            lcd_center(d,29,"OK DISPARAR",0);
+-            lcd_center(d,40,"IZQ USAR PUERTA",0);
+-        }
+-        lcd_foot(d,"PULSA OK PARA MENU");
+-    }else if(gamestate==GS_LEVEL && paused){
+-        lcd_head(d,"PAUSA");lcd_center(d,27,"JUEGO EN PAUSA",0);lcd_foot(d,"DER MENU");
+-    }else if(gamestate==GS_LEVEL && usergame && !demoplayback && players[consoleplayer].playerstate==PST_DEAD){
+-        lcd_head(d,"HAS MUERTO");lcd_center(d,20,"IZQ REINICIAR",0);
+-        lcd_center(d,35,"DER ABRIR MENU",0);lcd_foot(d,"MENU PARA CARGAR");
+-    }else return 0;
+-    return 1;
+-}
+ int f317_menu(unsigned char *dest) {
+-    static const char *const main_items[]={"NUEVA PARTIDA","OPCIONES","CARGAR","GUARDAR","AYUDA","APAGAR"};
++    static const unsigned char font[][5]={
++        {126,9,9,9,126},{127,73,73,73,54},{62,65,65,65,34},{127,65,65,34,28},
++        {127,73,73,73,65},{127,9,9,9,1},{62,65,73,73,122},{127,8,8,8,127},
++        {0,65,127,65,0},{32,64,65,63,1},{127,8,20,34,65},{127,64,64,64,64},
++        {127,2,12,2,127},{127,4,8,16,127},{62,65,65,65,62},{127,9,9,9,6},
++        {62,65,81,33,94},{127,9,25,41,70},{38,73,73,73,50},{1,1,127,1,1},
++        {63,64,64,64,63},{31,32,64,32,31},{127,32,24,32,127},{99,20,8,20,99},
++        {3,4,120,4,3},{97,81,73,69,67}};
++    static const char *const main_items[]={"NUEVA PARTIDA","OPCIONES","CARGAR","GUARDAR","AYUDA","SALIR"};
+     static const char *const episodes[]={"EPISODIO UNO","DOS BLOQUEADO","TRES BLOQUEADO","CUATRO BLOQUEADO"};
+     static const char *const skills[]={"MUY FACIL","FACIL","NORMAL","DIFICIL","PESADILLA"};
+-    static const char *const help1[]={"FLECHAS MOVER","OK DISPARAR","IZQ USAR PUERTA","DER MENU","POWER DOS SEGUNDOS","IZQ SIGUIENTE"};
++    static const unsigned char digits[][5]={
++        {62,81,73,69,62},{0,66,127,64,0},{98,81,73,73,70},{34,65,73,73,54},
++        {24,20,18,127,16},{39,69,69,69,57},{62,73,73,73,50},{1,113,9,5,3},
++        {54,73,73,73,54},{38,73,73,73,62}};
++    static const char *const help1[]={"FLECHAS MOVER","OK DISPARAR","IZQ USAR PUERTA","DER MENU","8 CAMBIAR VISTA","IZQ SIGUIENTE"};
+     static const char *const help2[]={"1 3 LATERAL","7 9 ARMA","0 INVERTIR","ASTERISCO ACLARA","NUMERAL OSCURECE","IZQ VOLVER"};
+-    if(!menuactive && !messageToPrint) return lcd_scene(dest);
++    if(!menuactive && !messageToPrint) return 0;
+     char rows[6][24];
+     const char *list[6];
+     for(int j=0;j<6;j++) list[j]=rows[j];
+@@ -1763,22 +1772,16 @@ int f317_menu(unsigned char *dest) {
+     int count;
+     if(messageToPrint){
+         items=list; count=3; selected=-1;
+-        list[0]=(messageString==emptySlot||messageString==writeOk||messageString==writeBad)?messageString:messageRoutine==M_QuitResponse?(suspend_prompt?"SUSPENDER CON USB":"APAGAR SIN GUARDAR"):
++        list[0]=messageRoutine==M_QuitResponse?"SALIR DEL JUEGO":
+                 messageRoutine==M_EndGameResponse?"FIN DE PARTIDA":
+                 messageRoutine==M_VerifyNightmare?"PESADILLA":
+                 messageRoutine==M_QuickSaveResponse?"GUARDAR PARTIDA":
+                 messageRoutine==M_QuickLoadResponse?"CARGAR PARTIDA":
+-                !strcmp(messageString,SWSTRING)?"SOLO EPISODIO 1":
+-                !strcmp(messageString,SAVEDEAD)?"GUARDA EN PARTIDA":
+-                !strcmp(messageString,QSAVESPOT)?"SIN PARTIDA":"NO DISPONIBLE";
++                currentMenu==&EpiDef?"SOLO EPISODIO 1":"NO DISPONIBLE";
+         list[1]=messageNeedsInput?"IZQ CONFIRMAR":"PULSA UNA TECLA";
+         list[2]=messageNeedsInput?"DER CANCELAR":"";
+     }
+-    else if(currentMenu==&MainDef) {
+-        for(int j=0;j<6;j++)list[j]=main_items[j];
+-        if(external_power())list[5]="SUSPENDER CON USB";
+-        items=list;count=6;
+-    }
++    else if(currentMenu==&MainDef) {items=main_items;count=6;}
+     else if(currentMenu==&EpiDef) {items=episodes;count=4;}
+     else if(currentMenu==&NewDef) {items=skills;count=5;}
+     else if(currentMenu==&OptionsDef){
+@@ -1790,9 +1793,9 @@ int f317_menu(unsigned char *dest) {
+         snprintf(rows[4],24,"SENSIBILIDAD %d",mouseSensitivity);
+         list[5]="SONIDO";
+     } else if(currentMenu==&SoundDef){
+-        items=list; count=3; selected=itemOn/2; list[2]=external_power()?"USB DETECTADO":"SIN SENAL USB";
++        items=list; count=2; selected=itemOn/2;
+         snprintf(rows[0],24,"EFECTOS %d",snd_SfxVolume);
+-        list[1]="MUSICA NO DISPONIBLE";
++        snprintf(rows[1],24,"MUSICA %d",snd_MusicVolume);
+     } else if(currentMenu==&ReadDef1 || currentMenu==&ReadDef2){
+         items=currentMenu==&ReadDef1?help1:help2;count=6;selected=-1;
+     } else if(currentMenu==&SaveDef || currentMenu==&LoadDef){
+@@ -1807,7 +1810,15 @@ int f317_menu(unsigned char *dest) {
+     for(int i=0;i<count;i++){
+         unsigned char *row=dest+128*((64-count*10)/2+i*10);
+         if(i==selected) memset(row,0,1280);
+-        lcd_center(row,1,items[i],i==selected?127:0);
++        const char *s=items[i];
++        int x=64-3*(int)strlen(s);
++        for(;*s && x<=123;s++,x+=6) {
++            const unsigned char *glyph=(*s>='A'&&*s<='Z')?font[*s-'A']:
++                (*s>='0'&&*s<='9')?digits[*s-'0']:NULL;
++            if(!glyph || x<0) continue;
++            for(int c=0;c<5;c++) for(int y=0;y<7;y++)
++                if(glyph[c]&(1<<y)) row[(y+1)*128+x+c]=i==selected?127:0;
++        }
+     }
+     return 1;
+ }
+diff --git a/doom_src/p_saveg.c b/doom_src/p_saveg.c
+index 2c4bebf..bf450ba 100644
+--- a/doom_src/p_saveg.c
++++ b/doom_src/p_saveg.c
+@@ -56,9 +56,7 @@ static const int savegamerep[] = {
+     NUMPSPRITES
+ };
+ 
+-int save_overflow;
+ static void P_SaveFmt(const char *f, void *p) {
+-    if(save_p-savebuffer>0x2c000-2048){save_overflow=1;return;}
+     byte *s = (byte*)p, *d = save_p;
+     int i, a, n = 0; const char *f1 = NULL;
+ 
+@@ -212,7 +210,6 @@ void P_ArchiveWorld (void)
+     side_t*		si;
+     short*		put;
+ 	
+-    if((save_p-savebuffer)+14*numsectors+26*numlines>0x2c000-2048){save_overflow=1;return;}
+     put = (short *)save_p;
+     
+     // do sectors
+@@ -331,7 +328,7 @@ void P_ArchiveThinkers (void)
+     {
+ 	if (th->function.acp1 == (actionf_p1)P_MobjThinker)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_mobj;
++	    *save_p++ = tc_mobj;
+ 	    SAVEFMT(mobj_t, th)
+ 	    continue;
+ 	}
+@@ -340,7 +337,7 @@ void P_ArchiveThinkers (void)
+     }
+ 
+     // add a terminating marker
+-    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_end;	
++    *save_p++ = tc_end;	
+ }
+ 
+ 
+@@ -449,7 +446,7 @@ void P_ArchiveSpecials (void)
+ 	    
+ 	    if (i<MAXCEILINGS)
+ 	    {
+-		if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_ceiling;
++		*save_p++ = tc_ceiling;
+ 		SAVEFMT(ceiling_t, th)
+ 	    }
+ 	    continue;
+@@ -457,56 +454,56 @@ void P_ArchiveSpecials (void)
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_MoveCeiling)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_ceiling;
++	    *save_p++ = tc_ceiling;
+ 	    SAVEFMT(ceiling_t, th)
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_VerticalDoor)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_door;
++	    *save_p++ = tc_door;
+ 	    SAVEFMT(vldoor_t, th);
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_MoveFloor)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_floor;
++	    *save_p++ = tc_floor;
+ 	    SAVEFMT(floormove_t, th)
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_PlatRaise)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_plat;
++	    *save_p++ = tc_plat;
+ 	    SAVEFMT(plat_t, th)
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_LightFlash)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_flash;
++	    *save_p++ = tc_flash;
+ 	    SAVEFMT(lightflash_t, th)
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_StrobeFlash)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_strobe;
++	    *save_p++ = tc_strobe;
+ 	    SAVEFMT(strobe_t, th)
+ 	    continue;
+ 	}
+ 			
+ 	if (th->function.acp1 == (actionf_p1)T_Glow)
+ 	{
+-	    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_glow;
++	    *save_p++ = tc_glow;
+ 	    SAVEFMT(glow_t, th)
+ 	    continue;
+ 	}
+     }
+ 	
+     // add a terminating marker
+-    if(save_p-savebuffer>0x2c000-8){save_overflow=1;return;} *save_p++ = tc_endspecials;	
++    *save_p++ = tc_endspecials;	
+ }
+ 
+ 
+diff --git a/doom_src/wi_stuff.c b/doom_src/wi_stuff.c
+index b877572..88ff503 100644
+--- a/doom_src/wi_stuff.c
++++ b/doom_src/wi_stuff.c
+@@ -1848,11 +1848,3 @@ void WI_Start(wbstartstruct_t* wbstartstruct)
+     else
+ 	WI_initStats();
+ }
+-
+-/* Native LCD overlay uses the same counters and timing as the game. */
+-int f317_results(int *a){
+-    if(!wbs||netgame||deathmatch)return 0;
+-    a[0]=wbs->last+1;a[1]=cnt_kills[0];a[2]=cnt_items[0];a[3]=cnt_secret[0];
+-    a[4]=cnt_time;a[5]=sp_state==10;a[6]=wbs->next+1;
+-    return state==StatCount?1:2;
+-}
+diff --git a/fpdoom/entry.c b/fpdoom/entry.c
+index c3594b8..fc0e1b6 100644
+--- a/fpdoom/entry.c
++++ b/fpdoom/entry.c
+@@ -209,7 +209,7 @@ void entry_main(char *image_addr, uint32_t image_size, uint32_t bss_size) {
+ 		// for faster search
+ 		for (i = 0; i < 16; i++) {
+ 			uint32_t j = (fw_addr >> 20) + i;
+-			tab[j] = j << 20 | ro_domain | (i==3 ? 0 : cb) | 0x12;
++			tab[j] = j << 20 | ro_domain | cb | 0x12;
+ 		}
+ 		// domains: 0 - manager, 1..3 - client, 4..15 - no access
+ 		enable_mmu((uint32_t*)tab, 0x57);
+diff --git a/fpdoom/sfc.h b/fpdoom/sfc.h
+index 85f0d75..75adf91 100644
+--- a/fpdoom/sfc.h
++++ b/fpdoom/sfc.h
+@@ -27,11 +27,19 @@ enum {
+ void sfc_init(void);
+ void sfc_cmdclr(sfc_base_t *sfc);
+ uint32_t sfc_cmd_read(int cs, unsigned cmd, unsigned len);
+-void sfc_cmd_write(int cs, unsigned cmd, unsigned val, unsigned num);
++void sfc_write_status(int cs, unsigned val);
+ void sfc_write_enable(int cs);
+ void sfc_erase(int cs, int addr, int cmd, int addr_len);
+ void sfc_write(int cs, int addr, const void *buf, unsigned size);
++void sfc_read(int cs, int addr, void *buf, unsigned size);
++void sfc_read_sfdp(int cs, int addr, void *buf, unsigned size);
++#define SFC_CMP_PRE 0 /* check if erasing is necessary */
++#define SFC_CMP_POST ~0 /* check that the data was written correctly */
++#define SFC_CMP_ERASE 1
++unsigned sfc_compare(int cs, int addr, const void *buf, unsigned size, uint32_t mode);
+ void sfc_spiread(int cs);
++const char* sfc_getvendor(uint32_t id);
++const char* sfc_getname(uint32_t id);
+ 
+ static inline uint32_t sfc_readid(int cs) {
+ 	// Read JEDEC ID
+diff --git a/fpdoom/syscode.c b/fpdoom/syscode.c
+index bc7cbb9..4f29ffd 100644
+--- a/fpdoom/syscode.c
++++ b/fpdoom/syscode.c
+@@ -878,7 +878,7 @@ static void eic_enable(void) {
+ 	{
+ 		int ch = 1;
+ 		if (_chip != 1) ch = 3;
+-		eic_mask_or((1 << ch)|4);
++		eic_mask_or(1 << ch);
+ 	}
+ }
+ 
+@@ -1043,8 +1043,8 @@ static void restrict_mem(void) {
+ 	uint32_t ttb = ram_addr + ram_size - 0x4000;
+ 	unsigned i;
+ 	for (i = 0; i < 0x40 * 4; i += 4)
+-		if (ram_addr != 0x04000000 || (i != 4 && i != 8 && i != 12))
+-			MEM4(ttb + i) = 0; /* keep WAD and save banks readable */
++		if (ram_addr != 0x04000000 || (i != 4 && i != 8))
++			MEM4(ttb + i) = 0; /* keep the two read-only WAD sections on cold boot */
+ 	clean_invalidate_dcache();
+ 	invalidate_tlb();
+ }
+@@ -1109,23 +1109,6 @@ void sys_init(void) {
+ 	sys_data.init_done = 1;
+ }
+ 
+-
+-void pocket_display(int active){
+-    if(active){f317_send(0,0xaf);sys_brightness(sys_data.brightness);}
+-    else {sys_brightness(0);f317_send(0,0xae);}
+-}
+-
+-void pocket_off(void){
+-    extern void I_ShutdownSound(void);
+-    I_ShutdownSound();
+-    pocket_display(0);
+-    while(keypad_read_pb())sys_wait_ms(30);
+-    set_cpsr_c(0xdf);
+-    /* F317 stock firmware 0x99a8..0x99b2, constants 0x9ce0/4. */
+-    MEM4(0x82001184)=0x1f;
+-    MEM4(0x82001180)=0x3fff;
+-    for(;;){}
+-}
+ void sys_start(void) {
+ 	sys_brightness(sys_data.brightness);
+ 	if (sys_data.lcd_id == 0x7565 && IS_SC6530) {

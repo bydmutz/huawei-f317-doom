@@ -1,0 +1,13 @@
+diff --git a/fpdoom/entry.c b/fpdoom/entry.c
+index c3594b8..7a9591d 100644
+--- a/fpdoom/entry.c
++++ b/fpdoom/entry.c
+@@ -163,7 +163,7 @@ void entry_main(char *image_addr, uint32_t image_size, uint32_t bss_size) {
+ 	_chip = chip;
+ #endif
+ 
+-#if 0
++#if 1
+ 	{
+ 		static const uint8_t fdl_ack[8] = {
+ 			0x7e, 0, 0x80, 0, 0, 0xff, 0x7f, 0x7e };

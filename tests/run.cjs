@@ -1,0 +1,13 @@
+const fs=require('fs'),cp=require('child_process'),path=require('path');
+const prefix=process.env.ARM_PREFIX||'arm-none-eabi-';
+const root=path.resolve(__dirname,'..');
+const dir=path.join(root,'build','tests');
+fs.mkdirSync(dir,{recursive:true});
+process.chdir(dir);
+const run=(exe,args)=>cp.execFileSync(exe,args,{stdio:'inherit'});
+const flags=['-Os','-ffreestanding','-fno-short-enums','-fno-PIE','-march=armv5te','-mthumb','-ffunction-sections','-fdata-sections','-I../../src/fpdoom','-isystem','../../src/fpdoom/include'];
+run(prefix+'gcc',[...flags,'-c','../../src/fpdoom/slot.c','-o','slot.o']);
+run(prefix+'gcc',[...flags,'-nostdlib','-Wl,-Ttext=0x4000000,-e,slot_write,--gc-sections,-u,slot_read','../../tests/harness.c','slot.o','-o','harness.elf']);
+run(prefix+'objcopy',['-O','binary','harness.elf','harness.bin']);
+fs.writeFileSync('harness.sym',cp.execFileSync(prefix+'nm',['harness.elf']));
+run(process.env.PYTHON||'python',['../../tests/checkslot.py']);
