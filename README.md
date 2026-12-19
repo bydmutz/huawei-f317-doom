@@ -21,7 +21,7 @@ Adaptación de FPDoom para el teléfono fijo inalámbrico Huawei F317 de Entel. 
 
 El destino de compilación `v3` corresponde a la **3.1**. Se comprobó el guardado y la carga en el teléfono, y la integridad de la partida después de reiniciar y actualizar.
 
-- **Solo con batería.** Mantén pulsado encendido unos dos segundos, suelta y confirma el apagado con los tres puntos izquierdos. En dos pruebas la pantalla volvió a ponerse verde al cabo de unos diez segundos. DOOM esperó hasta pulsar encendido de nuevo. Ya no hizo falta retirar la batería. No se midió el consumo residual, así que no se ha confirmado un corte total de energía.
+- **Solo con batería.** Mantén pulsado encendido unos dos segundos, suelta y confirma el apagado con los tres puntos izquierdos. En dos pruebas la pantalla volvió a ponerse verde al cabo de unos diez segundos. DOOM esperó hasta pulsar encendido de nuevo. Ya no hizo falta retirar la batería. Esta espera con pantalla verde se parece a la suspensión de una pulsación breve. Las dos acciones usan rutas distintas en el código. No se ha medido el consumo ni confirmado el apagado eléctrico total.
 - **Con USB.** La 3.1 ofrece SUSPENDER CON USB para evitar el reinicio que provocaba el apagado con alimentación externa. Pulsa encendido para volver al juego.
 - **Carga.** La detección de USB no indica el nivel de batería. La gestión de carga sigue sin validar. No dependas del juego para cargar la batería.
 
@@ -73,4 +73,3 @@ En v3 elige **GUARDAR** y confirma con los tres puntos izquierdos. Espera el men
 - [Autores y licencias](NOTICE.md)
 
 Proyecto independiente de aficionados. Huawei, Entel e id Software no patrocinan este trabajo. No publiques respaldos, IMEI, números de serie ni fotos de etiquetas en los informes de errores.
-
