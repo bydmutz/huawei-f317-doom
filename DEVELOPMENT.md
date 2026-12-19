@@ -35,3 +35,9 @@ node tests/run.cjs
 La prueba ejecuta el módulo ARM y simula el controlador NOR. Verifica tres escrituras, interrupciones, datos dañados y el límite de tamaño. No simula la batería, los tiempos reales de escritura ni una partida completa del motor.
 Tras compilar v3, ejecuta también `node tests/screens.cjs`. Se prueban 23 cuadros en ARM, incluidos los nueve destinos de nivel y dos estados simulados de alimentación USB.
 El mismo comando verifica la secuencia de apagado del SR1130C con cuatro estados iniciales simulados. Compara 16 escrituras y 12 esperas por caso. No mide el consumo ni simula el circuito de alimentación.
+
+### Medidor de batería de la 3.3
+
+La prueba de pantallas también ejecuta `tests/battery.py` sobre el binario ARM. Simula el canal 5 del ADC y la detección de USB. Comprueba que solo se enciendan las columnas 127, 130, 131, 129 y 128 de la página 8, en ese orden. La primera dibuja el contorno. Las otras cuatro activan las barras.
+
+El medidor consulta el sensor aproximadamente una vez por segundo durante el refresco. Usa una escala provisional de 4,39 mV por cuenta y umbrales de 3300, 3500, 3650 y 3840 mV. Tras la primera muestra aplica un filtro con peso de 1/4 para la lectura nueva y un margen de 35 mV para reducir el parpadeo. En la unidad de prueba, las lecturas 861 y 858 dieron tres barras. Falta calibrar la escala con un instrumento externo y caracterizar la descarga completa de la batería Ni-MH. La prueba simulada no valida el circuito analógico ni la carga.

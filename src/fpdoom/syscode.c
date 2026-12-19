@@ -558,11 +558,14 @@ static const lcd_config_t* lcm_init(void) {
 	return lcd;
 }
 
+static int meter_enabled;
+static void battery_tick(void);
 void sys_start_refresh(void) {
 	int mask = 1;	// osd == 3 ? 2 : /* osd0 */ 1
 	/* The F317 sends its own page and column addresses over GPIO. */
 	if (sys_data.lcd_id == 0x7565 && IS_SC6530) {
-		f317_refresh(sys_data.framebuf);
+		if(meter_enabled) battery_tick();
+        f317_refresh(sys_data.framebuf);
 		return;
 	}
 
@@ -1181,13 +1184,17 @@ void pocket_off(void){
     MEM4(0x82001180)=0x3fff;
     for(;;){}
 }
+#include "meter.h"
 void sys_start(void) {
 	sys_brightness(sys_data.brightness);
 	if (sys_data.lcd_id == 0x7565 && IS_SC6530) {
 		sys_wait_ms(150);
 		f317_init();
 		f317_keylight(1);
-		sys_wait_ms(2500);
+		battery_icon(0);
+        meter_enabled=(adi_read(0x82001000)==0x1130 && adi_read(0x82001004)==0xc000);
+        if(meter_enabled) battery_init();
+        sys_wait_ms(2500);
 	}
 	if (sys_data.keymap_addr)
 		KEYPAD_BASE->int_clr = 0xfff;

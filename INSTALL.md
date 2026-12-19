@@ -39,24 +39,24 @@ node verify.cjs v3 private/original.bin private/staged.bin staged
 node verify.cjs v3 private/original.bin private/boot.bin boot
 ~~~
 
-## Si ya tienes la v2 o la 3.1
+## Si ya tienes la v2, la 3.1 o la 3.2
 
-Para probar el programa nuevo sobre una instalación v2 o 3.1, ejecuta lo siguiente y usa el arranque USB de los tres puntos izquierdos. La transferencia es temporal. La función GUARDAR sí escribe en las zonas reservadas para la partida.
+Para probar el programa nuevo sobre una instalación v2, 3.1 o 3.2, ejecuta lo siguiente y usa el arranque USB de los tres puntos izquierdos. La transferencia es temporal. La función GUARDAR sí escribe en las zonas reservadas para la partida.
 
 ~~~sh
 node build.cjs v3-ram
 spd_dump --wait 300 fdl private/nor_fdl1.bin 0x40004000 fdl build/v3-ram/core.bin ram
 ~~~
 
-Tras comprobar el juego y guardar, haz otra copia de los 4 MiB. Para actualizar desde la v2 o la 3.1 con los mismos datos solo cambia la región 0x310000 a 0x35FFFF. Compara todas las demás regiones con el respaldo reciente, incluidas las dos zonas de partida. Nunca borres la NOR completa para actualizar.
+Tras comprobar el juego y guardar, haz otra copia de los 4 MiB. Para actualizar desde la v2, la 3.1 o la 3.2 con los mismos datos solo cambia la región 0x310000 a 0x35FFFF. Compara todas las demás regiones con el respaldo reciente, incluidas las dos zonas de partida. Nunca borres la NOR completa para actualizar.
 
 ## Recuperación
 
 Si la ROM de arranque aún responde al conectar con la tecla izquierda, conserva primero una lectura del estado actual y verifica tu respaldo original. Para recuperar las funciones de teléfono hacen falta tanto las regiones originales sustituidas como el vector original. Restaurar solo el vector deja el sistema incompleto. La recuperación física no se ha probado. No está garantizada.
 
-### Comprobación de una actualización desde v2 o 3.1
+### Comprobación de una actualización desde v2, 3.1 o 3.2
 
-Usa la lectura hecha inmediatamente antes de la actualización como referencia. El sistema de fábrica puede haber cambiado datos de configuración entre el primer respaldo y la instalación. La comprobación de actualización exige que el programa anterior coincida con la v2 o la 3.1 y que todos los bytes fuera del programa, incluidas las partidas, sigan intactos. Haz la lectura posterior antes de volver a guardar.
+Usa la lectura hecha inmediatamente antes de la actualización como referencia. El sistema de fábrica puede haber cambiado datos de configuración entre el primer respaldo y la instalación. La comprobación de actualización exige que el programa anterior coincida con la v2, la 3.1 o la 3.2 y que todos los bytes fuera del programa, incluidas las partidas, sigan intactos. Haz la lectura posterior antes de volver a guardar.
 
 ~~~sh
 node verify.cjs v3 private/antes.bin private/despues-v3.bin upgrade

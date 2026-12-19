@@ -11,3 +11,4 @@ fs.copyFileSync(path.join(folder,'p2.bin'),path.join(temp,'p2.bin'));
 fs.writeFileSync(path.join(temp,'screen.sym'),cp.execFileSync(bin+'nm',[path.join(folder,'p2.elf')]));
 cp.execFileSync(process.env.PYTHON||'python',[path.join(__dirname,'screens.py')],{cwd:temp,stdio:'inherit'});
 cp.execFileSync(process.env.PYTHON||'python',[path.join(__dirname,'power.py')],{cwd:temp,stdio:'inherit'});
+cp.execFileSync(process.env.PYTHON||'python',[path.join(__dirname,'battery.py')],{cwd:temp,stdio:'inherit'});
