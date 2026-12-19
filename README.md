@@ -15,11 +15,13 @@ Adaptación de FPDoom para el teléfono fijo inalámbrico Huawei F317 de Entel. 
 | ram | Primera prueba sobre el firmware de fábrica | Juego y sonido sin servidor en el PC. Se pierde al apagar. |
 | v2 | Arranque desde NOR | Probado con batería y sin USB. Sin guardado. |
 | v3-ram | Prueba de v3 sobre los datos ya instalados | Guardar y cargar funcionaron en el F317. Al guardar se escribe en NOR. |
-| v3 | Arranque desde NOR con una partida | Versión 3.3 instalada en el F317. Arranque autónomo con batería comprobado. |
+| v3 | Arranque desde NOR con una partida | [Versión 3.3](https://github.com/bydmutz/huawei-f317-doom/tree/v3.3) probada tras reiniciar con batería y sin USB. |
 
 ### Batería, luces y apagado en la 3.3
 
 Los destinos de compilación `v3` y `v3-ram` corresponden a la **3.3**. La actualización conserva el formato y las dos zonas de la partida de la 3.1 y la 3.2.
+
+**Prueba en el F317 de Entel.** Tras actualizar de la 3.2 a la 3.3, verificamos los 4 MiB de memoria. Solo cambiaron los 320 KiB reservados para el programa. Al encender el teléfono únicamente con la batería, DOOM arrancó, el medidor apareció con los demás iconos apagados y pudimos cargar la partida guardada en la 3.2.
 
 - **Medidor de batería.** Con batería sola, la franja superior muestra únicamente el contorno de batería y hasta cuatro barras. El medidor estima el nivel por voltaje mientras se actualiza la pantalla. Tras retirar el USB, espera unos segundos para que aparezca. Con USB o lecturas inválidas se apaga la franja. Las barras son orientativas y no equivalen a porcentajes de carga. Se probó con una batería Ni-MH de 3,6 V y 600 mAh.
 - **Pulsación breve.** Suspende el juego y apaga la pantalla y las luces azules del teclado numérico. Pulsa otra vez para volver. El brillo es común para los números. No se ha identificado un control por tecla.
