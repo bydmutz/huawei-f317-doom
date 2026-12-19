@@ -4,6 +4,10 @@ Adaptación de FPDoom para el teléfono fijo inalámbrico Huawei F317 de Entel. 
 
 **Empieza con la demo en RAM.** Solo se ha probado una unidad SC6530C con 4 MiB de RAM y 4 MiB de memoria NOR. Una revisión distinta puede tener otro teclado, otra pantalla o un mapa de memoria incompatible. Instalarlo de forma permanente sustituye funciones del teléfono y puede dejarlo sin arrancar.
 
+![Resultados, siguiente nivel y menús del F317](docs/pantallas.png)
+
+*Salida del código ARM en emulación a escala 4×. Datos de ejemplo. La fila inferior muestra el menú con USB y con batería.*
+
 ## Qué funciona
 
 | Compilación | Uso | Evidencia |
@@ -11,9 +15,15 @@ Adaptación de FPDoom para el teléfono fijo inalámbrico Huawei F317 de Entel. 
 | ram | Primera prueba sobre el firmware de fábrica | Juego y sonido sin servidor en el PC. Se pierde al apagar. |
 | v2 | Arranque desde NOR | Probado con batería y sin USB. Sin guardado. |
 | v3-ram | Prueba de v3 sobre los datos ya instalados | Guardar y cargar funcionaron en el F317. Al guardar se escribe en NOR. |
-| v3 | Arranque desde NOR con una partida | 3.1 en pruebas. Falta validar el arranque permanente. |
+| v3 | Arranque desde NOR con una partida | Versión 3.1 instalada en el F317. Arranque autónomo con batería comprobado. |
 
-La v3 en RAM suspendió y reanudó con el botón. El apagado con USB reinició el equipo. La 3.1 añade menús entre niveles y propone suspensión si detecta USB. Falta confirmar el apagado con batería. El indicador USB no mide la batería. No se ha validado la gestión de carga. No dependas de este firmware para cargar la batería.
+### Encendido y apagado en la 3.1
+
+El destino de compilación `v3` corresponde a la **3.1**. Se comprobó el guardado y la carga en el teléfono, y la integridad de la partida después de reiniciar y actualizar.
+
+- **Solo con batería.** Mantén pulsado encendido unos dos segundos, suelta y confirma el apagado con los tres puntos izquierdos. En dos pruebas la pantalla volvió a ponerse verde al cabo de unos diez segundos. DOOM esperó hasta pulsar encendido de nuevo. Ya no hizo falta retirar la batería. No se midió el consumo residual, así que no se ha confirmado un corte total de energía.
+- **Con USB.** La 3.1 ofrece SUSPENDER CON USB para evitar el reinicio que provocaba el apagado con alimentación externa. Pulsa encendido para volver al juego.
+- **Carga.** La detección de USB no indica el nivel de batería. La gestión de carga sigue sin validar. No dependas del juego para cargar la batería.
 
 ## Compilar y probar sin instalar
 

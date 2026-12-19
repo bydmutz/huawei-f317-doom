@@ -53,3 +53,11 @@ Tras comprobar el juego y guardar, haz otra copia de los 4 MiB. Para actualizar 
 ## Recuperación
 
 Si la ROM de arranque aún responde al conectar con la tecla izquierda, conserva primero una lectura del estado actual y verifica tu respaldo original. Para recuperar las funciones de teléfono hacen falta tanto las regiones originales sustituidas como el vector original. Restaurar solo el vector deja el sistema incompleto. La recuperación física no se ha probado. No está garantizada.
+
+### Comprobación de una actualización desde v2
+
+Usa la lectura hecha inmediatamente antes de la actualización como referencia. El sistema de fábrica puede haber cambiado datos de configuración entre el primer respaldo y la instalación. La comprobación de actualización exige que el programa anterior coincida con la v2 y que todos los bytes fuera del programa, incluidas las partidas, sigan intactos. Haz la lectura posterior antes de volver a guardar.
+
+~~~sh
+node verify.cjs v3 private/antes-v2.bin private/despues-v3.bin upgrade
+~~~
